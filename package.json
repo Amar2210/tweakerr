@@ -6,9 +6,10 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --mode markdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:markdown-core",
+    "test:markdown-core": "node --test tests/runtime/markdown-core.test.mjs",
     "test:e2e": "npm run build && playwright test",
     "check": "npm run typecheck && npm test && npm run test:e2e"
   },

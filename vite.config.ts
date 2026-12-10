@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// The whole editor is built into one self-contained dist/tweakerr.html
-// that works when opened straight from disk (file://).
-export default defineConfig({
+// Build each page independently: singlefile cannot safely inline a shared multi-entry
+// chunk graph. The second invocation keeps its sibling output. Both work from file://.
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [viteSingleFile()],
   server: {
@@ -13,10 +13,11 @@ export default defineConfig({
     watch: process.env.WSL_DISTRO_NAME ? { usePolling: true, interval: 300 } : undefined,
   },
   build: {
-    rollupOptions: { input: 'tweakerr.html' },
+    emptyOutDir: mode !== 'markdown',
+    rollupOptions: { input: mode === 'markdown' ? 'markdown.html' : 'tweakerr.html' },
   },
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts'],
   },
-});
+}));

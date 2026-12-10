@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Tweakerr Markdown</title>
+    <link rel="stylesheet" href="/src/markdown/markdown.css" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231c1c24'/%3E%3Cg fill='none' stroke='white' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M36 38H92M46 62L32 76L46 90M69 52L59 96M82 62L96 76L82 90'/%3E%3C/g%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="toolbar" aria-label="Markdown document controls">
+      <a class="brand" id="home" href="./tweakerr.html" aria-label="Tweakerr home" title="Return home"><img class="logo" src="./assets/logo.svg" alt="" /><span>Tweakerr</span></a>
+      <span class="editor-label">Markdown</span>
+      <div class="tb-group">
+        <button type="button" class="tb-btn" data-cmd="open" title="Open Markdown (Ctrl/Cmd+O)">Open</button>
+        <button type="button" class="tb-btn" data-cmd="new">New</button>
+        <button type="button" class="tb-btn" data-cmd="demo">Demo</button>
+      </div>
+      <div class="tb-group">
+        <button type="button" class="tb-btn primary" id="save" data-cmd="save" title="Save (Ctrl/Cmd+S)">Save</button>
+        <button type="button" class="tb-btn" data-cmd="save-as" title="Save as (Ctrl/Cmd+Shift+S)">Save as…</button>
+        <button type="button" class="tb-btn" id="undo" data-cmd="undo" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">↶</button>
+        <button type="button" class="tb-btn" id="redo" data-cmd="redo" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">↷</button>
+      </div>
+      <span class="file-name" id="file-name"></span>
+      <div class="tb-group seg" role="group" aria-label="Editor view">
+        <button type="button" class="tb-btn" id="visual-tab" data-cmd="visual" aria-controls="md-visual" aria-pressed="true">Visual</button>
+        <button type="button" class="tb-btn" id="source-tab" data-cmd="source" aria-controls="source-panel" aria-pressed="false">Source</button>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Markdown, without the markup</h1>
+        <p>Open a UTF-8 <code>.md</code> or <code>.markdown</code> file, try the demo, or start typing below. Files stay on your device.</p>
+        <details>
+          <summary>Basic editor scope &amp; keyboard help</summary>
+          <p>Headings, paragraphs, non-nested bold / italic / inline code, and flat bullet / sequential numbered lists. Select text in <strong>one block</strong>, then choose a format. Formats replace one another; no nested styles. Bare URLs are inert editable text. Links, images, tables, nested lists, quotes, code fences, HTML, frontmatter and ambiguous syntax stay in <strong>locally protected, read-only sections</strong>, with a reason. Other sections remain visually editable; use Source to change protected content. No document links navigate and no document assets load.</p>
+          <p><strong>Enter (also Shift+Enter) adds a new paragraph after the current block; it does not split the text or continue a list.</strong> Choose its block style to make it a list item or heading. Delete block removes the active block and can be undone. Empty placeholders are not saved; deleting at a block boundary does not join blocks. Multi-line visual paste becomes plain text with spaces. Use Source for cross-block selections and more complex edits.</p>
+          <p>Open/save and view-only switches preserve the original UTF-8 source exactly. <strong>Only changed supported blocks may normalize formatting</strong> (soft wraps, markers and punctuation escapes). Untouched blocks, protected content and existing separators retain their exact source bytes, including mixed line endings. New paragraphs add blank-line boundaries. The original BOM and final newline are retained. Source edits use the original newline style. Unrepresentable visual edits are refused with a message, retaining the previous source.</p>
+          <p>Ctrl/Cmd+O: Open · Ctrl/Cmd+S: Save · Ctrl/Cmd+Shift+S: Save as · Ctrl/Cmd+Z / Shift+Z: Undo / Redo · Ctrl/Cmd+B / I: format selected visual text. Both views share one history; each text input or formatting action is a step. Switching views is not an edit. Finish composing text before saving or switching; mobile / IME behavior has not been validated.</p>
+          <p>Native Open/Save is used when the browser allows it; otherwise Save downloads a copy and asks for a Markdown filename. A download acknowledges the snapshot handed to the browser, not proof that you kept the file. No HTML revision comments are added to Markdown.</p>
+        </details>
+      </div>
+      <p id="startup-warning" role="alert">Editor not started? The source page needs building. Open <strong>dist/markdown.html</strong> next to dist/tweakerr.html, or run npm run dev.</p>
+      <p id="fallback" class="notice" role="status" hidden></p>
+      <fieldset id="formatting" class="formatting">
+        <legend class="sr-only">Visual formatting</legend>
+        <label for="block-kind">Block</label>
+        <select id="block-kind">
+          <option value="paragraph">Paragraph</option>
+          <option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option>
+          <option value="h4">Heading 4</option><option value="h5">Heading 5</option><option value="h6">Heading 6</option>
+          <option value="bullet">Bullet item</option><option value="numbered">Numbered item</option>
+        </select>
+        <div class="tb-group" role="group" aria-label="Selected text format">
+          <button type="button" class="tb-btn" data-mark="bold" title="Bold selection (Ctrl/Cmd+B)"><strong>Bold</strong></button>
+          <button type="button" class="tb-btn" data-mark="italic" title="Italic selection (Ctrl/Cmd+I)"><em>Italic</em></button>
+          <button type="button" class="tb-btn" data-mark="code" title="Inline code selection">Code</button>
+          <button type="button" class="tb-btn" data-mark="plain" title="Remove selected formatting">Plain</button>
+        </div>
+        <button type="button" class="tb-btn" data-cmd="add">Add paragraph</button>
+        <button type="button" class="tb-btn" data-cmd="remove">Delete block</button>
+      </fieldset>
+      <p class="edit-hint">Visual: click a block to type; select words to format. Enter adds a paragraph <em>after</em> the block. Protected sections stay read-only; edit them in Source.</p>
+      <section class="document" id="md-visual" aria-label="Visual Markdown editor"></section>
+      <section class="document" id="source-panel" hidden>
+        <label class="sr-only" for="md-source">Markdown source</label>
+        <textarea id="md-source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="source-hint"></textarea>
+        <p class="edit-hint" id="source-hint">Source is canonical. Unsupported content stays literal and is never rendered as HTML.</p>
+      </section>
+    </main>
+    <footer><span id="feedback" role="status">New document. Type in Visual, Open a file or try Demo.</span><span id="save-progress" role="status"></span></footer>
+    <script type="module" src="/src/markdown/main.ts"></script>
+  </body>
+</html>

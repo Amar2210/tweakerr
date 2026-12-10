@@ -1,4 +1,4 @@
-# Pushing a tag like v0.3.0 builds tweakerr.html and publishes it as a GitHub Release.
+# A tag builds both standalone pages; retain the legacy HTML asset plus a two-page archive.
 # The release notes are the tag's message: git tag -a v0.3.0 -m "What's new…"
 name: Release
 
@@ -33,7 +33,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Package both offline editors
+        run: cd dist && zip tweakerr-offline.zip tweakerr.html markdown.html
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/tweakerr.html --title "Tweakerr $GITHUB_REF_NAME" --notes-from-tag
+        run: gh release create "$GITHUB_REF_NAME" dist/tweakerr.html dist/tweakerr-offline.zip --title "Tweakerr $GITHUB_REF_NAME" --notes-from-tag

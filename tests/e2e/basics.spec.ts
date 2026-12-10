@@ -8,7 +8,7 @@ test('empty state and demo have no in-app tool credits', async ({ page }) => {
   await expect(page.locator('.made-with')).toHaveCount(0);
   await expect(page.locator('.toolbar [data-cmd="save"]')).toBeDisabled();
 
-  await page.locator('.empty [data-cmd="demo"]').click();
+  await page.locator('.toolbar [data-cmd="demo"]').click();
   await expect(page.locator('#empty')).toBeHidden();
   await expect(page.locator('#file-name')).toHaveText('tweakerr-demo.html');
   await expect(page.locator('#layers .layer-row').first()).toHaveText(/Page/);

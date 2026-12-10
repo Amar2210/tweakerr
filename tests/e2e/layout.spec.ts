@@ -15,7 +15,7 @@ for (const [width, height] of [
     // Open at another size, then resize: the same thing opening or closing a side panel does.
     await page.setViewportSize({ width: 1440, height: 900 });
     await launch(page);
-    await page.locator('.empty [data-cmd="demo"]').click();
+    await page.locator('.toolbar [data-cmd="demo"]').click();
     await page.waitForTimeout(500);
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(150);

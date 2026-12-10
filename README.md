@@ -8,7 +8,9 @@
 
 No code editor, no asking the AI again for a one-pixel nudge.
 
-- **One file, offline editing.** Tweakerr is a single `tweakerr.html`. Open it in Chrome or Edge. Tweakerr does not upload your HTML or make model API requests. A page's own scripts and web assets may make network requests.
+**Also in new builds: a basic visual Markdown editor.** The existing HTML home links to a separate, self-contained `markdown.html`. Edit supported formatted text directly, or use Source for everything else. No runtime Markdown/editor packages. See [Markdown MVP](#markdown-mvp-new-builds).
+
+- **Offline editing.** Each editor is self-contained: `tweakerr.html` is the existing home + HTML editor; `markdown.html` is the Markdown editor. Keep the two files together for sibling navigation. Neither needs external editor assets. Tweakerr does not upload your files or make model API requests. An imported HTML page's own scripts and web assets may make network requests.
 - **Clean output.** The saved file is your file plus your edits, a change-log comment, and any revision comments you add. Tweakerr's selection boxes, handles and comment markers are drawn on a separate layer and never go into your page.
 - **Works with pages drawn by code.** If your page builds its boxes and arrows with a script (a diagram made from a data list, say), Tweakerr runs it, lets you click and change what it draws, and saves your changes without touching the code. See [Pages drawn by code](#pages-drawn-by-code).
 
@@ -18,6 +20,8 @@ No code editor, no asking the AI again for a one-pixel nudge.
 
 - **Use it in your browser:** open **https://amar2210.github.io/tweakerr/**. GitHub Actions deploys the latest `main` build after each push.
 - **Download it for offline use:** [**tweakerr.html**](https://github.com/Amar2210/tweakerr/releases/latest/download/tweakerr.html). This link always gives the newest release. Double-click the downloaded file to open it in Chrome or Edge. It needs no install; ordinary editing works without internet. To update, download it again and replace the old file.
+
+To use Markdown without installing anything, choose **Open Markdown** in the web editor. The v0.6.0 download is HTML-only. For both editors offline, use `tweakerr-offline.zip` if your release includes it, or [build from source](#build-it). Keep `tweakerr.html` and `markdown.html` in the same folder and open `tweakerr.html`.
 
 Tweakerr opens and saves files inside your browser. It has no integrated API connection. To request a larger revision, save your comments and share the HTML with an external LLM yourself.
 
@@ -50,7 +54,18 @@ In Chrome and Edge, Save can write straight back to a file opened with **Open** 
 
 Click the **Tweakerr logo** to return home. With a page open, Tweakerr asks you to confirm before leaving and warns if there are unsaved changes. Cancel keeps your page, selection and undo history. Refreshing the browser also warns about unsaved changes.
 
-## What you can do
+## Markdown MVP (new builds)
+
+From the home screen choose **Open Markdown** beside **Open HTML file**, then **Open**, **New**, or **Demo**. The HTML **Try the demo** action is in the top toolbar. Open UTF-8 `.md` / `.markdown` files. **Visual** edits the formatted text itself, block by block; **Source** edits the canonical Markdown. Save produces Markdown, never HTML or HTML revision comments. Use the Tweakerr logo to return home.
+
+- **Supported:** ATX headings 1–6, paragraphs (soft wraps become spaces after a visual edit), simple non-nested bold / italic / inline code, flat tight bullet lists, and sequential numbered lists. Select words in one block, then choose Bold, Italic, Code or Plain. Choose the active block's style with the Block selector.
+- **Local preservation:** tables, nested/continued lists, task lists, links/images, raw HTML, entities, reference definitions, frontmatter, quotes, fences, nested inline formatting, extensions and ambiguous delimiters are visibly marked read-only **local sections**. Other sections remain visually editable and files open in Visual by default. Bare URLs are editable inert text; horizontal rules are protected locally. Use Source to change protected sections. Unknown boundaries conservatively protect a larger section (including unclosed containers), not a destructive approximation. This is not GFM/CommonMark compliance. HTML stays inert; no document images load and no document links navigate.
+- **Simple block editing:** Enter (including Shift+Enter) adds a paragraph **after** the current block; it does not split text or continue lists. Add paragraph / Delete block are explicit controls. Empty view placeholders are omitted from saved Markdown. Native deletion does not join blocks. Multi-line visual paste is plain text with spaces; use Source for cross-block/complex edits. Inline styles replace one another rather than nesting. Unrepresentable visual edits are refused with a message, keeping the previous source.
+- **Preservation:** opening, saving without edits, and view-only switches preserve exact valid UTF-8 source, including BOM, CRLF/LF, an empty file and missing final newline. Visual edits replace only affected supported source spans; those blocks may normalize soft wraps, markers and punctuation escaping. Untouched blocks, protected payloads and existing separators remain verbatim, including mixed newlines. New paragraphs add blank-line boundaries. Protected blocks cannot be deleted or formatted in Visual. Unsafe boundary edits are refused without changing source/history. The original BOM and final newline remain intact. Actual Source edits use the original newline style. Invalid UTF-8 is rejected instead of silently replacing bytes.
+- **History and files:** both views share one undo/redo history (each input/action is a step; switching views is not an edit). Ctrl/Cmd+O, S, Shift+S, Z and Shift+Z work in both views; Ctrl/Cmd+B/I formats selected visual text. Leaving, refreshing, opening or starting another document warns about unsaved changes. Permission denial/cancellation is not success. Edits made during pending saves stay dirty. Download fallback acknowledges the snapshot given to the browser, not proof that the downloaded file was retained.
+- **Composition:** editing is not rerendered per keystroke. Composition is committed at composition end; finish composing before file/view commands. Desktop Chrome tests cover visual editing, view switching, and keyboard shortcuts. Mobile browsers and real IME input have not been validated.
+
+## What you can do (HTML)
 
 | | |
 |---|---|
@@ -151,14 +166,16 @@ Comments follow identifiable elements through moves, scrolling and live redraws.
 
 ## Build it
 
-Needs Node.js 20 or newer.
+Needs Node.js 22.15 or newer (Node 24 recommended for the dependency-free core tests).
 
 ```sh
 npm install
-npm run build        # -> dist/tweakerr.html (one self-contained file)
+npm run build        # -> dist/tweakerr.html + dist/markdown.html (two independent inline builds)
 npm run dev          # live-reloading dev server
 npm run check        # type-check + unit tests + browser tests
 ```
+
+Open `dist/tweakerr.html` from disk; its Markdown link opens the sibling `markdown.html`. Each page has its own inline JavaScript, CSS and logo; there is no third landing page or shared runtime chunk. `npm run test:markdown-core` runs only the dependency-free Node core checks, not a browser/build check.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised and how to run the tests.
 

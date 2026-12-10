@@ -1423,8 +1423,17 @@ body:not(.has-doc) .stage {
   font-family: var(--mono);
 }
 
+.empty-actions > a.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+}
+
 .empty-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-bottom: 12px;

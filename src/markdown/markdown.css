@@ -1,0 +1,80 @@
+/* Standalone Markdown UI using the HTML editor's existing color/type/spacing roles.
+   No editor.css import: this page has no HTML canvas, properties or Stage. */
+:root {
+  --bg: #f4f4f7; --panel: #ffffff; --panel-2: #f7f7fa;
+  --line: #e3e3ea; --line-strong: #cfcfda; --text: #1c1c24;
+  --text-2: #5d5d6c; --accent: #6d4aff; --accent-soft: #efeaff;
+  --accent-text: #ffffff; --danger: #d9304f; --field: #ffffff; --radius: 6px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17171c; --panel: #1f1f26; --panel-2: #26262e; --line: #32323c;
+    --line-strong: #44444f; --text: #ececf2; --text-2: #a8a8b6;
+    --accent: #8b6dff; --accent-soft: #2e2750; --field: #17171c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 var(--font); }
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, fieldset:disabled button, fieldset:disabled select { cursor: default; opacity: .45; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 700; }
+.logo { width: 26px; height: 26px; }
+.editor-label { color: var(--text-2); }
+.tb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.tb-btn { min-height: 30px; padding: 3px 10px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; white-space: nowrap; }
+.tb-btn:hover:not(:disabled), summary:hover { background: var(--panel-2); border-color: var(--line); }
+.tb-btn:active:not(:disabled) { background: var(--accent-soft); }
+.tb-btn.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.tb-btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.tb-btn[aria-pressed="true"] { background: var(--panel); border-color: var(--line-strong); font-weight: 600; }
+.seg { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 2px; }
+.file-name { flex: 1; min-width: 100px; max-width: 100%; overflow-wrap: anywhere; color: var(--text-2); }
+.file-name.dirty { color: var(--text); }
+main { width: min(100%, 960px); margin: 0 auto; padding: 20px 20px 100px; }
+h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; }
+.intro > p { margin: 0 0 10px; color: var(--text-2); }
+details { margin: 10px 0 16px; color: var(--text-2); }
+summary { cursor: pointer; width: fit-content; border-radius: var(--radius); }
+details p { max-width: 80ch; }
+code { font-family: var(--mono); background: var(--panel-2); border-radius: 3px; padding: 1px 3px; }
+.notice, #startup-warning { background: var(--accent-soft); border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 12px; overflow-wrap: anywhere; }
+.formatting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+select { min-height: 30px; max-width: 100%; padding: 3px 6px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--field); }
+.edit-hint { margin: 8px 0 12px; color: var(--text-2); font-size: 12px; }
+.document { min-height: 40vh; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.md-row { display: flex; gap: 8px; margin: 0 0 12px; align-items: baseline; }
+.md-marker { flex: 0 0 2em; text-align: right; color: var(--text-2); user-select: none; }
+.md-row [contenteditable] { flex: 1; min-width: 0; min-height: 1.6em; margin: 0; padding: 2px 4px; white-space: pre-wrap; border-radius: 3px; }
+.md-row [contenteditable]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.md-row [contenteditable]:empty::before { content: 'Type here…'; color: var(--text-2); pointer-events: none; }
+.md-row h1 { font-size: 2em; }.md-row h2 { font-size: 1.65em; }.md-row h3 { font-size: 1.35em; }
+.md-row h4, .md-row h5, .md-row h6 { font-size: 1.1em; }
+.md-bullet, .md-numbered { margin-bottom: 3px; }
+#source-panel { padding: 12px; }
+#md-source { display: block; resize: vertical; width: 100%; min-height: 48vh; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--field); padding: 12px; font: 14px/1.6 var(--mono); tab-size: 2; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); background: var(--panel); padding: 10px 20px; overflow-wrap: anywhere; }
+.error { color: var(--danger); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 600px) {
+  .toolbar { gap: 6px; padding: 8px; }
+  .file-name { order: 2; flex-basis: 100%; }
+  main { padding: 16px 8px 40px; }
+  .document { padding: 16px 8px; }
+  .md-marker { flex-basis: 1.5em; }
+  .formatting { gap: 6px; }
+  footer { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+/* Protected content is visibly separate, selectable, and never contenteditable. */
+.md-preserved { display: block; margin: 16px 0; padding: 12px; min-width: 0; border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); border-radius: var(--radius); background: var(--panel-2); }
+.md-preserved-notice { color: var(--text-2); font: 12px/1.5 var(--font); margin-bottom: 8px; }
+.md-preserved pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.6 var(--mono); }

@@ -1,6 +1,27 @@
 import { expect, test } from '@playwright/test';
 import { domDiff, launch, openFile, readFixture, saveViaDownload, select, selectedId, setField, trackErrors } from './helpers';
 
+test('home offers HTML and Markdown side by side with the demo in the toolbar', async ({ page }) => {
+  await launch(page);
+  const home = page.locator('#empty');
+  const html = home.getByRole('button', { name: 'Open HTML file', exact: true });
+  const markdown = home.getByRole('link', { name: 'Open Markdown', exact: true });
+  await expect(html).toBeVisible();
+  await expect(markdown).toBeVisible();
+  await expect(markdown).toHaveClass(/\btb-btn\b/);
+  await expect(markdown).toHaveAttribute('href', './markdown.html');
+  await expect(home.locator('[data-cmd="demo"]')).toHaveCount(0);
+  await expect(page.locator('.toolbar').getByRole('button', { name: 'Try the demo', exact: true })).toBeEnabled();
+  const htmlBox = (await html.boundingBox())!;
+  const markdownBox = (await markdown.boundingBox())!;
+  expect(markdownBox.x).toBeGreaterThan(htmlBox.x + htmlBox.width);
+  expect(markdownBox.y).toBeCloseTo(htmlBox.y, 0);
+  expect(markdownBox.height).toBeCloseTo(htmlBox.height, 0);
+  await markdown.click();
+  await expect(page.locator('#startup-warning')).toBeHidden();
+  await expect(page.locator('#md-visual')).toBeVisible();
+});
+
 test('home button does nothing when already home', async ({ page }) => {
   await launch(page);
   const dialogs: string[] = [];

@@ -51,6 +51,31 @@ test('Ctrl+S writes straight back to the opened file (File System Access)', asyn
   expect(await page.evaluate(() => (window as any).__writes)).toEqual([writes[0], writes[0], writes[0]]);
 });
 
+test('HTML Save As denial never cleans or adopts the refused destination', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = (window as any).deniedSave = { writes: 0, requests: 0 };
+    Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true });
+    Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: async () => ({
+      kind: 'file', name: 'refused.html',
+      queryPermission: async () => 'denied',
+      requestPermission: async () => { state.requests++; return 'denied'; },
+      createWritable: async () => { state.writes++; throw new Error('must not write'); },
+    }) });
+  });
+  await launch(page, { pickers: true });
+  await openFile(page, 'board.html');
+  await select(page, '#box-a');
+  await setField(page, 'Fill', '#fef3c7', 'Fill & border');
+  await page.keyboard.press('Control+Shift+s');
+  await expect.poll(() => page.evaluate(() => (window as any).deniedSave.requests)).toBe(1);
+  await expect(page.locator('#file-name')).toHaveText('• board.html');
+  expect(await page.evaluate(() => ({
+    handle: (window as any).tweakerr.editor.file.handle,
+    writes: (window as any).deniedSave.writes,
+  }))).toEqual({ handle: null, writes: 0 });
+  await expect(page.locator('.toast', { hasText: 'Saved refused.html' })).toHaveCount(0);
+});
+
 test('the done-check: border + move + arrow colour, save, reopen, only those changed', async ({ page }, info) => {
   await launch(page);
   await openFile(page, 'board.html');

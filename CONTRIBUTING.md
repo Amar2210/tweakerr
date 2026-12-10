@@ -12,8 +12,9 @@ npm run dev                        # http://localhost:5173/tweakerr.html
 
 | Script | What it does |
 |---|---|
-| `npm run build` | Type-check, then build `dist/tweakerr.html` (one file, no external build assets). |
-| `npm test` | Unit tests (Vitest + jsdom): document/history, serialiser, revision comments, and editing helpers. |
+| `npm run build` | Type-check, then sequentially build independent `dist/tweakerr.html` and `dist/markdown.html` (all required assets inline). |
+| `npm test` | Vitest + jsdom units, then the dependency-free Markdown core suite. |
+| `npm run test:markdown-core` | Node-native codec/source/history/save/I/O checks; no dependencies, DOM or browser. Requires Node 22.15+ (24 recommended). |
 | `npm run test:e2e` | Build, then drive the real editor in Chromium (Playwright). |
 | `npm run check` | All of the above. Run it before sending a change. |
 
@@ -50,7 +51,14 @@ src/doc/
   kinds.ts, palette.ts helpers: what kind of element, page colours/fonts
   keys.ts              a stable id per element (merges edits; kept across live redraws)
 src/panel/             properties, layers, and resolved/unavailable revision history
-src/io/files.ts        File System Access API with input/download fallbacks
+src/io/files.ts        format-aware File System Access API + input/download fallbacks (HTML defaults)
+markdown.html          dedicated basic Markdown editor, with a sibling return-home link
+src/markdown/
+  main.ts              Markdown-only controller: open/save, shortcuts, dirty/view state
+  codec.ts             bounded parser/writer; source-span editing with locally protected sections
+  document.ts          canonical source, shared undo/redo and independent snapshot-safe saves
+  view.ts              safe DOM block-local contenteditables (no per-keystroke rerender)
+  markdown.css         standalone UI using the existing editor's design roles
 src/util/path.ts       SVG path data: parse, move an end, bend, straighten
 ```
 
@@ -66,7 +74,19 @@ On a live page, `setStyle`/`setAttr` write into one `<style id="tweakerr-edits">
 
 **Development loading.** The production file has inline assets. In dev mode Vite serves the root editor and its source modules directly; no opaque workspace, message bridge, or special `null`-origin permission is needed.
 
-## Rules that keep saved files clean
+## Markdown boundaries
+
+The HTML home (`tweakerr.html`) remains the HTML editor. Its Markdown link opens the separate `markdown.html`; never mount Markdown in `Stage`, import HTML canvas code into the Markdown bundle, or add HTML revision/change-log comments to `.md`. The Markdown controller owns its own small document/history; do not refactor the HTML editor into a shared session architecture to add formats.
+
+`codec.ts` keeps headings, paragraphs, simple non-nested bold/italic/code and flat lists editable. Bare URLs are inert editable text. Unsupported syntax is a locally preserved read-only section, not a whole-document Source lock. Links/destinations, images, tables, nested lists, frontmatter, quotes, fences, raw HTML and ambiguous syntax remain exact text with a local reason and Source available. Container interiors (including blank lines) must never become editable paragraphs. Unknown boundaries protect a larger local section; unclosed containers may protect the remainder. This is not CommonMark/GFM compliance.
+
+Canonical source is never rebuilt for display or view switches. Visual writes apply source-span replacements only to changed supported blocks, preserve all untouched spans and existing separators verbatim, and reparse/compare the result before accepting it. Additions need explicit safe boundaries; deletion cannot remove protected blocks. Tests must cover structural edits beside protected sections and exact BOM/EOL/final-newline preservation, not merely semantic writer round-trips. Invalid UTF-8 is an error; controls may require whole-document Source fallback.
+
+Build document DOM with text nodes / `textContent`, never source-derived `innerHTML`. No navigable document links, URL attributes or document assets; HTML stays inert and external paste is plain text. Enter adds a new paragraph after the active block, not a word-processor split or list continuation. Empty placeholders have no saved representation. Each input/format action is an undo step shared with Source. Composition commits only at composition end; browser/mobile/IME coverage must not be inferred from core tests. See the UI help and README for limits.
+
+Both pages are built with `vite-plugin-singlefile` in **separate invocations**. The second (`--mode markdown`) keeps the first output rather than sharing chunks. Verify both from `file://`, inline CSS/JS/logo, sibling navigation and per-page raw/gzip sizes after a real build. Keep both outputs together for offline use. The Pages job keeps the existing `index.html` HTML home alias and deploys both named pages. Do not start publishing/release workflows as part of local validation.
+
+## Rules that keep saved files clean (HTML editor)
 
 1. **Never draw editor UI inside the page.** Selection boxes, handles, labels, guides and revision comment controls all live in the editor's own document. Serialising the page must give back the user's file plus their edits. Saving prefixes the separately managed change-log and revision-comment blocks; neither may be inserted into the editable DOM.
 2. **Every page change goes through `editor.edit(label, fn, mergeKey?)`** (or `history.begin/end` for gestures). Editor-only revision state uses `history.recordState` after the page transaction has ended. That state is undoable but never included in the immutable exported page-change log: deleting a note must not leave its text behind in journal snapshots. A page change made outside a transaction won't be undone, and may silently end up in the saved file.
@@ -80,7 +100,9 @@ On a live page, `setStyle`/`setAttr` write into one `<style id="tweakerr-edits">
 
 ## Tests
 
-- Browser tests live in `tests/e2e/` and run against the built `dist/tweakerr.html`. Toolbar, native file permissions, canvas controls, comments and `window.tweakerr` are in the root page; `page.frameLocator('#frame')` accesses the imported document. Keep a real native Open helper and test keyboard Save without a workspace bridge or approval click.
+- `node --test tests/runtime/markdown-core.test.mjs` runs focused codec, exact UTF-8, local preservation, shared history, permission and asynchronous-save race tests without installed development packages. `tests/unit/markdown-view.test.ts` adds jsdom DOM/selection/composition coverage; `tests/e2e/markdown.spec.ts` covers the new built page (native picker mocks + download, visual edits, shortcuts, warnings, inert paste/HTML and offline sibling navigation). Neither Node nor jsdom results constitute visual or IME/browser validation.
+- A bounded browser smoke selection is `playwright test markdown.spec.ts home.spec.ts save-pending.spec.ts save-shortcuts.spec.ts --workers=1 --output /tmp/tweakerr-out` after a build. Do not restart a stopped full E2E suite without approval. Keep test outputs outside this repository.
+- Browser tests live in `tests/e2e/` and run against the built `dist/tweakerr.html` (or `dist/markdown.html` for Markdown). Toolbar, native file permissions, canvas controls, comments and `window.tweakerr` are in the root page; `page.frameLocator('#frame')` accesses the imported document. Keep a real native Open helper and test keyboard Save without a workspace bridge or approval click.
 - Comment lifecycle/numbering and overlay clipping regressions are in `tests/unit/comment-lifecycle-numbering.test.ts` and `tests/unit/comment-overlay-clipping.test.ts`. IDs and target keys must remain stable, and deleted/cancelled comment text must not enter the page-edit journal.
 - The bounded `tests/runtime/comment-lifecycle-native-smoke.mjs` check uses installed native Chrome/Playwright and disposable local fixtures. It covers draft Cancel/Escape, keyboard Save, compact numbering, export/journal contents, Undo/Redo, and a narrow-screen footer. It makes no provider requests and does not replace or authorize restarting the stopped E2E regression suite.
 - `helpers.ts` has `domDiff(before, after)`. It parses both files and lists every attribute, text and child-list difference. Most tests end with "save, then the diff must be exactly these lines". Please keep that habit for new features.
@@ -98,7 +120,7 @@ On a live page, `setStyle`/`setAttr` write into one `<style id="tweakerr-edits">
 GitHub Actions does the building and publishing (`.github/workflows/`):
 
 - **Every push to `main`** updates the web version at https://amar2210.github.io/tweakerr/ (`pages.yml`).
-- **Every pushed `v*` tag** builds `tweakerr.html` and publishes it as a GitHub Release (`release.yml`). The download link `releases/latest/download/tweakerr.html` then points at it.
+- **Every pushed `v*` tag** builds both pages, publishes the legacy `tweakerr.html` asset and a `tweakerr-offline.zip` containing `tweakerr.html` + `markdown.html` (`release.yml`). The download link `releases/latest/download/tweakerr.html` remains compatible; extract the archive for both editors with offline sibling navigation.
 
 To make a release:
 
@@ -124,7 +146,7 @@ Reset PATCH to zero when MINOR increases; reset MINOR and PATCH to zero when MAJ
 
 4. Push the commit and tag together: `git push --atomic origin main v0.6.1`.
 
-The release job stops if the tag doesn't match `package.json`, so a forgotten bump is caught. Keep the attached file named `tweakerr.html`, or the "latest" download link breaks.
+The release job stops if the tag doesn't match `package.json`, so a forgotten bump is caught. Keep the legacy attached file named `tweakerr.html`, or the "latest" download link breaks. Keep both named pages at the root of `tweakerr-offline.zip` and verify them offline before a future release.
 
 ## Notes for WSL / machines without sudo
 

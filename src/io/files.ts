@@ -24,7 +24,30 @@ interface PermissionHandle {
   requestPermission?: (d: { mode: 'readwrite' }) => Promise<Permission>;
 }
 
-const HTML_TYPES: PickerType[] = [{ description: 'HTML page', accept: { 'text/html': ['.html', '.htm'] } }];
+export interface FileFormat {
+  types: PickerType[];
+  accept: string;
+  mime: string;
+  /** Validate native Save As destinations before permission requests or writes. */
+  validName?: (name: string) => boolean;
+  preserveUTF8?: boolean;
+}
+export const HTML_FORMAT: FileFormat = {
+  types: [{ description: 'HTML page', accept: { 'text/html': ['.html', '.htm'] } }],
+  accept: '.html,.htm,text/html', mime: 'text/html;charset=utf-8',
+};
+export const MARKDOWN_FORMAT: FileFormat = {
+  types: [{ description: 'Markdown document', accept: { 'text/markdown': ['.md', '.markdown'] } }],
+  accept: '.md,.markdown,text/markdown', mime: 'text/markdown;charset=utf-8',
+  validName: (name) => /\.(?:md|markdown)$/i.test(name), preserveUTF8: true,
+};
+
+/** File.text strips a UTF-8 BOM. Markdown must retain it, and refuse invalid UTF-8. */
+export async function readFileText(file: File, format = HTML_FORMAT): Promise<string> {
+  return format.preserveUTF8
+    ? new TextDecoder('utf-8', { ignoreBOM: true, fatal: true }).decode(await file.arrayBuffer())
+    : file.text();
+}
 
 const pickerWindow = window as unknown as PickerWindow;
 
@@ -34,31 +57,34 @@ function isAbort(err: unknown): boolean {
   return err instanceof DOMException && err.name === 'AbortError';
 }
 
-/** Ask the user for an HTML file. Resolves null if they cancel. */
-export async function pickFile(): Promise<PickedFile | null> {
+/** Ask for a file (HTML by default). Resolves null if they cancel. */
+export async function pickFile(format = HTML_FORMAT): Promise<PickedFile | null> {
   if (pickerWindow.showOpenFilePicker) {
     try {
-      const [handle] = await pickerWindow.showOpenFilePicker({ types: HTML_TYPES, multiple: false });
+      const [handle] = await pickerWindow.showOpenFilePicker({ types: format.types, multiple: false });
       const file = await handle.getFile();
-      return { name: file.name, text: await file.text(), handle };
+      return { name: file.name, text: await readFileText(file, format), handle };
     } catch (err) {
       if (isAbort(err)) return null;
+      if (err instanceof TypeError && format.preserveUTF8) throw err;
       // Some environments expose the API but refuse it; fall through to the input.
     }
   }
-  return pickWithInput();
+  return pickWithInput(format);
 }
 
-function pickWithInput(): Promise<PickedFile | null> {
-  return new Promise((resolve) => {
+function pickWithInput(format: FileFormat): Promise<PickedFile | null> {
+  return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.html,.htm,text/html';
+    input.accept = format.accept;
     input.style.display = 'none';
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
       input.remove();
-      resolve(file ? { name: file.name, text: await file.text(), handle: null } : null);
+      try {
+        resolve(file ? { name: file.name, text: await readFileText(file, format), handle: null } : null);
+      } catch (err) { reject(err); }
     });
     input.addEventListener('cancel', () => {
       input.remove();
@@ -70,7 +96,7 @@ function pickWithInput(): Promise<PickedFile | null> {
 }
 
 /** Read a dropped file, keeping a writable handle when the browser offers one. */
-export async function fromDrop(dt: DataTransfer): Promise<PickedFile | null> {
+export async function fromDrop(dt: DataTransfer, format = HTML_FORMAT): Promise<PickedFile | null> {
   const item = Array.from(dt.items).find((i) => i.kind === 'file');
   if (!item) return null;
   const getHandle = (item as DataTransferItem & { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> }).getAsFileSystemHandle;
@@ -81,10 +107,10 @@ export async function fromDrop(dt: DataTransfer): Promise<PickedFile | null> {
   if (handle && handle.kind === 'file') {
     const fh = handle as FileSystemFileHandle;
     const f = await fh.getFile();
-    return { name: f.name, text: await f.text(), handle: fh };
+    return { name: f.name, text: await readFileText(f, format), handle: fh };
   }
   if (!file) return null;
-  return { name: file.name, text: await file.text(), handle: null };
+  return { name: file.name, text: await readFileText(file, format), handle: null };
 }
 
 async function ensureWritable(handle: FileSystemFileHandle): Promise<boolean> {
@@ -103,12 +129,13 @@ export async function saveToHandle(handle: FileSystemFileHandle, text: string): 
   return true;
 }
 
-/** Ask where to save. Returns the new handle, or null if cancelled / unsupported. */
-export async function saveAs(suggestedName: string, text: string): Promise<FileSystemFileHandle | null | 'unsupported'> {
+/** Ask where to save. Returns a handle, null on cancellation/denial, or 'unsupported'. */
+export async function saveAs(suggestedName: string, text: string, format = HTML_FORMAT): Promise<FileSystemFileHandle | null | 'unsupported'> {
   if (!pickerWindow.showSaveFilePicker) return 'unsupported';
   try {
-    const handle = await pickerWindow.showSaveFilePicker({ suggestedName, types: HTML_TYPES });
-    await saveToHandle(handle, text);
+    const handle = await pickerWindow.showSaveFilePicker({ suggestedName, types: format.types });
+    if (format.validName && !format.validName(handle.name)) throw new Error('Choose a filename ending in .md or .markdown. Nothing was written.');
+    if (!(await saveToHandle(handle, text))) return null;
     return handle;
   } catch (err) {
     if (isAbort(err)) return null;
@@ -117,8 +144,8 @@ export async function saveAs(suggestedName: string, text: string): Promise<FileS
 }
 
 /** Save through the browser's download bar. */
-export function download(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' }));
+export function download(name: string, text: string, format = HTML_FORMAT): void {
+  const url = URL.createObjectURL(new Blob([text], { type: format.mime }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;

@@ -32,7 +32,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Put the editor at the site root
-        run: mkdir _site && cp dist/tweakerr.html _site/index.html
+        run: mkdir _site && cp dist/tweakerr.html _site/index.html && cp dist/tweakerr.html dist/markdown.html _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
