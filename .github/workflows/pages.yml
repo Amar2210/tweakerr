@@ -33,6 +33,23 @@ jobs:
       - run: npm run build
       - name: Put the editor at the site root
         run: mkdir _site && cp dist/tweakerr.html _site/index.html && cp dist/tweakerr.html dist/markdown.html _site/
+      - name: Add Google Tag Manager to hosted pages only
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const tag = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N7M7BMWJ"></script>
+          <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          </script>`;
+          for (const page of ['index.html', 'tweakerr.html', 'markdown.html']) {
+            const path = `_site/${page}`;
+            const html = fs.readFileSync(path, 'utf8');
+            if (!html.includes('<head>')) throw new Error(`Missing <head> in ${page}`);
+            fs.writeFileSync(path, html.replace('<head>', `<head>\n${tag}`));
+          }
+          NODE
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
