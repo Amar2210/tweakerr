@@ -10,6 +10,7 @@ No code editor, no asking the AI again for a one-pixel nudge.
 
 **Also in new builds: a basic visual Markdown editor.** The existing HTML home links to a separate, self-contained `markdown.html`. Edit supported formatted text directly, or use Source for everything else. No runtime Markdown/editor packages. See [Markdown MVP](#markdown-mvp-new-builds).
 
+- **Web analytics.** The GitHub Pages version loads Google Tag Manager for analytics. Offline builds do not include this tag.
 - **Offline editing.** Each editor is self-contained: `tweakerr.html` is the existing home + HTML editor; `markdown.html` is the Markdown editor. Keep the two files together for sibling navigation. Neither needs external editor assets. Tweakerr does not upload your files or make model API requests. An imported HTML page's own scripts and web assets may make network requests.
 - **Clean output.** The saved file is your file plus your edits, a change-log comment, and any revision comments you add. Tweakerr's selection boxes, handles and comment markers are drawn on a separate layer and never go into your page.
 - **Works with pages drawn by code.** If your page builds its boxes and arrows with a script (a diagram made from a data list, say), Tweakerr runs it, lets you click and change what it draws, and saves your changes without touching the code. See [Pages drawn by code](#pages-drawn-by-code).
